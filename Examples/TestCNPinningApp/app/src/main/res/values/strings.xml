@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 AustinSoft.com -->
+<resources>
+    <string name="app_name">Test CN Pinning</string>
+    <string name="title">Test CN Pinning</string>
+    <string name="label_host">Host:</string>
+    <string name="button_test">Test</string>
+    <string name="result_placeholder">Tap \'Test\' button to test</string>
+    <string name="result_testing">Testing…</string>
+</resources>

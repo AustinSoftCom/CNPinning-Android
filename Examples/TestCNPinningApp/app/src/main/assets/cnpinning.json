@@ -1,0 +1,26 @@
+{
+  "CNPinningManager": {
+    "PinnedDomains": {
+      "captive.apple.com": {
+        "includesSubdomains": false,
+        "chainSet": [
+          [
+            { "type": "exact", "value": "DigiCert Global Root G" },
+            { "type": "prefixWithNumber", "value": "Apple Public Server ECC CA 1 - G" },
+            { "type": "suffix", "value": ".apple.com" }
+          ]
+        ]
+      },
+      "www.austinsoft.com": {
+        "includesSubdomains": false,
+        "chainSet": [
+          [
+            { "type": "prefixWithNumber", "value": "ISRG Root X" },
+            { "type": "prefixWithNumber", "value": "R" },
+            { "type": "suffix", "value": "austinsoft.com" }
+          ]
+        ]
+      }
+    }
+  }
+}
