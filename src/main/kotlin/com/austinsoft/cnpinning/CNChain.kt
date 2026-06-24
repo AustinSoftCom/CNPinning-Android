@@ -41,6 +41,13 @@ class CNChain {
     // e.g. CNChain(listOf(CNChainLink(LinkType.EXACT, "a"), CNChainLink(LinkType.PREFIX, "b"))).
     override fun toString(): String = "CNChain(listOf(${links.reversed().joinToString(", ")}))"
 
+    /**
+     * Encodes this chain to the untyped JSON model used by [Json] — an array of link entries in the
+     * declared root-to-leaf order, the inverse of [fromEntry]. Mirrors the Swift `Codable` encode,
+     * which encodes `links.reversed()`.
+     */
+    fun toJson(): List<Map<String, Any?>> = links.reversed().map { it.toJson() }
+
     companion object {
         /**
          * Builds a chain from an untyped configuration entry — a list of link entries declared

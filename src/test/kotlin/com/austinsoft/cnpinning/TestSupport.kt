@@ -3,12 +3,35 @@
 package com.austinsoft.cnpinning
 
 import java.math.BigInteger
+import java.security.KeyPair
+import java.security.KeyPairGenerator
 import java.security.Principal
 import java.security.PublicKey
 import java.security.cert.CertificateParsingException
 import java.security.cert.X509Certificate
+import java.security.spec.ECGenParameterSpec
 import java.util.Date
 import javax.security.auth.x500.X500Principal
+
+/**
+ * Generates an ephemeral keypair suitable for signing/verifying a JWS with [alg], mirroring the
+ * Apple tests' `generateTestKeypair(alg:)`. The key algorithm and size come from [JWTAlgorithm]
+ * (`RSA` for the `RS*`/`PS*` families, `EC` on the matching NIST curve for the `ES*` family).
+ */
+internal fun generateTestKeypair(alg: JWTAlgorithm): KeyPair {
+    val generator = KeyPairGenerator.getInstance(alg.secKeyType)
+    if (alg.secKeyType == "EC") {
+        val curve = when (alg.secKeyLen) {
+            256 -> "secp256r1"
+            384 -> "secp384r1"
+            else -> "secp521r1"
+        }
+        generator.initialize(ECGenParameterSpec(curve))
+    } else {
+        generator.initialize(alg.secKeyLen)
+    }
+    return generator.generateKeyPair()
+}
 
 /**
  * Mirrors the Apple tests' convention of constructing an [OsCalls] where every seam that the

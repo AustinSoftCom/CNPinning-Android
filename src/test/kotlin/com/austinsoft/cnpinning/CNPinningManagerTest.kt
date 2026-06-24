@@ -155,7 +155,10 @@ class CNPinningManagerTest {
             )
         )
         val manager = CNPinningManager.fromConfiguration(configuration, hasNetworkSecurityConfigConflict = false)
-        assertEquals(wwwAppleConfig().includesSubdomains, manager.getConfiguration("www.apple.com")?.includesSubdomains)
+        assertEquals(
+            wwwAppleConfig().includesSubdomains,
+            (manager.getConfiguration("www.apple.com").single() as CNConfiguration).includesSubdomains,
+        )
     }
 
     // --- getConfiguration ---
@@ -163,19 +166,19 @@ class CNPinningManagerTest {
     @Test
     fun getConfigurationExact() {
         val manager = standardManager()
-        assertEquals(wwwAppleConfig(), manager.getConfiguration("www.apple.com"))
+        assertEquals(listOf(wwwAppleConfig()), manager.getConfiguration("www.apple.com"))
     }
 
     @Test
     fun getSubdomainConfiguration() {
         val manager = standardManager()
-        assertEquals(appleConfig(), manager.getConfiguration("sub.apple.com"))
+        assertEquals(listOf(appleConfig()), manager.getConfiguration("sub.apple.com"))
     }
 
     @Test
     fun getDomainConfiguration() {
         val manager = standardManager()
-        assertEquals(appleConfig(), manager.getConfiguration("apple.com"))
+        assertEquals(listOf(appleConfig()), manager.getConfiguration("apple.com"))
     }
 
     @Test
@@ -196,7 +199,7 @@ class CNPinningManagerTest {
             domainConfigurationMap = mapOf("apple.com" to appleConfig(), "www.apple.com" to wwwSubdomainConfig),
             osCalls = failingOsCalls(),
         )
-        assertEquals(wwwSubdomainConfig, manager.getConfiguration("sub.www.apple.com"))
+        assertEquals(listOf(wwwSubdomainConfig), manager.getConfiguration("sub.www.apple.com"))
 
         // Same data with the longer domain listed first, so the longest-match comparison runs the
         // other way (the shorter candidate is compared against the running maximum and rejected).
@@ -205,7 +208,7 @@ class CNPinningManagerTest {
             domainConfigurationMap = mapOf("www.apple.com" to wwwSubdomainConfig, "apple.com" to appleConfig()),
             osCalls = failingOsCalls(),
         )
-        assertEquals(wwwSubdomainConfig, reordered.getConfiguration("sub.www.apple.com"))
+        assertEquals(listOf(wwwSubdomainConfig), reordered.getConfiguration("sub.www.apple.com"))
     }
 
     @Test
@@ -224,7 +227,7 @@ class CNPinningManagerTest {
             domainConfigurationMap = mapOf("a.com" to a, "x.a.com" to xa, "y.x.a.com" to yxa),
             osCalls = failingOsCalls(),
         )
-        assertEquals(yxa, manager.getConfiguration("h.y.x.a.com"))
+        assertEquals(listOf(yxa), manager.getConfiguration("h.y.x.a.com"))
     }
 
     @Test

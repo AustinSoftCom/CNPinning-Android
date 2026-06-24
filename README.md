@@ -32,6 +32,7 @@ verify *for the specified configuration* is rejected.
 - [Discovering a server's CN chain](#discovering-a-servers-cn-chain)
 - [Subdomain handling](#subdomain-handling)
 - [Validation behavior](#validation-behavior)
+- [Enterprise pinning](#enterprise-pinning)
 - [Errors](#errors)
 - [Security notes](#security-notes)
 - [How it differs from CNPinning-Apple](#how-it-differs-from-cnpinning-apple)
@@ -404,6 +405,60 @@ when (manager.validate(CNChallenge(host, serverCertificates))) {
 
 ---
 
+## Enterprise pinning
+
+An enterprise can extend an app's pinning at runtime with a **signed policy**, without an app update —
+useful when a managed device must trust a corporate TLS-inspection chain. Build the manager with an
+`authenticationHost` (the login host, exempt from enterprise overrides so a policy fetched from it can
+never re-pin it) and a `policySigningKey` (the `PublicKey` that every policy must verify against):
+
+```kotlin
+import com.austinsoft.cnpinning.CNPinningManager
+
+val manager = CNPinningManager(
+    domainConfigurationMap = mapOf(/* app-baked pins */),
+    authenticationHost = "auth.example.com",
+    policySigningKey = enterprisePublicKey, // java.security.PublicKey
+)
+// (CNPinningManager.fromConfiguration(...) takes the same two parameters.)
+```
+
+After a successful login, hand the manager the signed policy you fetched (the raw JWS bytes):
+
+```kotlin
+manager.applyEnterprisePolicy(signedPolicyBytes)   // first time (throws if one is already active)
+manager.refreshEnterprisePolicy(signedPolicyBytes) // replace an active policy
+manager.signOut()                                  // drop the policy (e.g. on logout)
+```
+
+An applied policy contributes its mappings only while the current time is within its `iat`/`exp`
+window; once expired (or not yet valid) it is ignored during evaluation, falling back to the
+app-baked pins. The active policy's window is available via `manager.enterprisePolicyIssuedAt` and
+`manager.enterprisePolicyExpiry` (both `java.time.Instant?`, `null` when no policy is applied).
+
+The policy is a **JWS** (RS256/384/512, ES256/384/512, or PS256/384/512) whose verified payload is JSON:
+an `iat`/`exp` pair plus one entry per host (or `"*"` wildcard), each an array of chains in the same
+root-to-leaf shape used elsewhere:
+
+```json
+{
+  "iat": 1718000000,
+  "exp": 1718600000,
+  "*": [
+    [ { "type": "exact",  "value": "Enterprise Root CA" },
+      { "type": "suffix", "value": ".example.com" } ]
+  ]
+}
+```
+
+When a host is pinned, an enterprise configuration (an exact host match, else the `"*"` wildcard) is
+tried **before** the app-baked configuration, so either an app chain *or* an enterprise chain may
+satisfy the pin. Verification uses `java.security.Signature` and a small built-in JSON reader, so the
+feature adds no third-party dependencies. ECDSA signatures use the ASN.1/DER (X9.62) encoding, matching
+CNPinning-Apple, so one signed policy verifies on both platforms.
+
+---
+
 ## Errors
 
 ### `CNParseError` — thrown while building a configuration
@@ -420,11 +475,15 @@ when (manager.validate(CNChallenge(host, serverCertificates))) {
 > Apple's `noInfoPlist` has no Android analog — there is no `Info.plist` to load; the configuration is
 > always supplied explicitly, so an absent/empty config surfaces as `MissingValue("CNPinningManager")`.
 
-### `CNPinningError` — thrown during validation
+### `CNPinningError` — thrown during validation and enterprise policy application
 
 | Case | Cause |
 |------|-------|
 | `NotPinned` | The challenged host has no matching pinned configuration. |
+| `EnterpriseNotConfigured` | `applyEnterprisePolicy`/`refreshEnterprisePolicy` was called on a manager built without an `authenticationHost` and `policySigningKey`. |
+| `ExistingEnterpriseConfiguration` | `applyEnterprisePolicy` was called while a policy is already active — call `signOut()` first, or use `refreshEnterprisePolicy`. |
+| `MissingEnterpriseConfiguration` | `refreshEnterprisePolicy` was called before any policy was applied. |
+| `InvalidJWSFormat` | The signed policy is not a valid JWS, or its signature does not verify against the `policySigningKey`. |
 
 ---
 
@@ -477,6 +536,9 @@ Android/JVM equivalents:
 | `URLSession` performs hostname verification | **The library performs hostname verification** (a custom trust manager must) |
 | `SecTrust` / `SecCertificate`, `URLAuthenticationChallenge` | `CNChallenge`, and the internal `CNSecTrust`/`CNSecCertificate` test seam |
 | `OSCalls` (struct of `@Sendable` closures) | `OsCalls` (internal class of function properties) |
+| Enterprise policy held in a `Mutex<CNEnterprisePolicy?>` | Held in a lock-guarded field (`synchronized`) |
+| `SecKey` + `SecKeyVerifySignature` for JWS | `java.security.PublicKey` + `java.security.Signature` |
+| `JSONDecoder`/`JSONEncoder` (Foundation) for the policy payload | A small internal JSON reader/writer (no third-party dependency) |
 
 A few preserved-but-relocated behaviors worth calling out:
 
