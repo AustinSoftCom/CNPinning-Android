@@ -62,6 +62,12 @@ data class CNChainLink(val linkType: LinkType, val value: String) {
     // Emits a Kotlin construction expression, e.g. CNChainLink(LinkType.EXACT, "example.com").
     override fun toString(): String = "CNChainLink(LinkType.${linkType.name}, \"$value\")"
 
+    /**
+     * Encodes this link to the untyped JSON object model used by [Json], the inverse of [fromEntry].
+     * Mirrors the Swift `Codable` encode (`{"type": ..., "value": ...}`).
+     */
+    fun toJson(): Map<String, Any?> = linkedMapOf("type" to linkType.raw, "value" to value)
+
     companion object {
         /**
          * Builds a link from an untyped configuration entry (e.g. parsed from JSON, a

@@ -7,6 +7,7 @@ import java.security.KeyStore
 import java.security.cert.CertificateException
 import java.security.cert.CertificateParsingException
 import java.security.cert.X509Certificate
+import java.time.Instant
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509ExtendedTrustManager
 import javax.security.auth.x500.X500Principal
@@ -144,6 +145,13 @@ internal class OsCalls(
 
     /** Extracts the commonName from a certificate. */
     val getCommonName: (CNSecCertificate) -> String? = { defaultGetCommonName(it) },
+
+    /**
+     * The current wall-clock time, used to enforce an enterprise policy's validity window
+     * (`iat`/`exp`) when retrieving its mappings. Defaults to [Instant.now]; tests inject a fixed
+     * instant to drive the expired / not-yet-valid paths deterministically.
+     */
+    val now: () -> Instant = { Instant.now() },
 ) {
     companion object {
         private fun defaultPerformDefaultTrust(chain: List<X509Certificate>, authType: String) {

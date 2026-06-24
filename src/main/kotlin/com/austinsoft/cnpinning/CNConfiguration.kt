@@ -6,16 +6,17 @@ package com.austinsoft.cnpinning
  * The pinning configuration for a single domain: whether it also applies to subdomains,
  * and the set of acceptable certificate chains.
  *
- * Mirrors the Swift `CNConfiguration` struct (`Equatable`). Construction validates that
- * the chain set is non-empty and free of duplicates, throwing [CNParseError] otherwise.
+ * Mirrors the Swift `CNConfiguration` struct (`Equatable`, `CNPinningMatches`). Construction
+ * validates that the chain set is non-empty and free of duplicates, throwing [CNParseError]
+ * otherwise.
  */
 @ConsistentCopyVisibility
 data class CNConfiguration private constructor(
     val includesSubdomains: Boolean,
     val chainSet: List<CNChain>,
-) {
+) : CNPinningMatches {
     /** A configuration matches if **any** of its chains matches the given commonNames. */
-    fun matches(commonNames: List<String>): Boolean =
+    override fun matches(commonNames: List<String>): Boolean =
         chainSet.any { it.matches(commonNames) }
 
     // Emits a Kotlin construction expression, e.g.
