@@ -1,5 +1,7 @@
 # CNPinning-Android
 
+> Looking for the Apple (iOS) version? See [CNPinning-Apple](https://github.com/AustinSoftCom/CNPinning-Apple)
+
 Certificate **Common Name (CN) pinning** for Android and the JVM — a faithful port of
 [`CNPinning-Apple`](https://github.com/austinsoftcom/CNPinning-Apple).
 
